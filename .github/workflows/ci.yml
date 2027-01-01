@@ -38,4 +38,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker build --tag shiptrack:ci .
-      - run: docker run --rm shiptrack:ci pytest -m spark
+      # One Spark session for each worker, so keep this low.
+      - run: docker run --rm shiptrack:ci pytest -m spark -n 3 --dist loadfile
+      - name: Generate, load twice and compare with the truth
+        run: |
+          docker run --rm shiptrack:ci bash -ec "
+            shiptrack generate --start 2026-01-01 --days 2
+            shiptrack load --date 2026-01-01 --days 2
+            shiptrack load --date 2026-01-02
+            shiptrack verify"

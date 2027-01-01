@@ -143,7 +143,7 @@ Redshift is an optional extension (section 14). **Don't list it as used unless y
 | Table | One row is | Unique key | Partition |
 |---|---|---|---|
 | orders | an order | order_id | month of order date |
-| order_lines | a product on an order | order_id, line_no | month of order date |
+| order_lines | a product on an order | order_id, line_no | month of arrival date |
 | shipment_events | a real tracking event | event_key | day of event time |
 | customer_changes | a customer change | customer_id, effective_at | none |
 | carrier_rates | a rate card version | carrier_id, service_level, effective_from | none |
