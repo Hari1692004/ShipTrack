@@ -6,9 +6,12 @@ import os
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict
+from datetime import date
 
 from shiptrack import __version__
-from shiptrack.config import ConfigError, Settings, load_settings
+from shiptrack.config import ConfigError, Environment, Settings, load_settings
+from shiptrack.generator.reference import PROFILES
+from shiptrack.generator.run import GenerateError, Request, generate
 from shiptrack.logs import configure_logging
 
 Handler = Callable[[argparse.Namespace, Settings], int]
@@ -21,6 +24,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     config = commands.add_parser("config", help="print the resolved settings as JSON")
     config.set_defaults(handler=show_config)
+
+    create = commands.add_parser("generate", help="create synthetic raw files and manifests")
+    create.add_argument("--start", type=date.fromisoformat, required=True, metavar="YYYY-MM-DD")
+    create.add_argument("--days", type=int, default=1)
+    create.add_argument("--profile", choices=PROFILES, default="tiny")
+    create.add_argument("--seed", type=int, default=42)
+    create.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 1))
+    create.set_defaults(handler=run_generate)
     return parser
 
 
@@ -29,13 +40,30 @@ def show_config(_args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+def run_generate(args: argparse.Namespace, settings: Settings) -> int:
+    if settings.environment is not Environment.LOCAL:
+        raise GenerateError("generate writes local files only; set SHIPTRACK_ENV=local")
+    truth = generate(
+        Request(
+            data_root=settings.data_root,
+            profile=PROFILES[args.profile],
+            seed=args.seed,
+            start=args.start,
+            days=args.days,
+            workers=args.workers,
+        )
+    )
+    print(json.dumps({"rows": truth.rows, "defects": truth.defects}, indent=2))
+    return 0
+
+
 def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         settings = load_settings(os.environ if env is None else env)
-    except ConfigError as error:
+        configure_logging(settings.log_level)
+        handler: Handler = args.handler
+        return handler(args, settings)
+    except (ConfigError, GenerateError) as error:
         print(f"shiptrack: {error}", file=sys.stderr)
         return 2
-    configure_logging(settings.log_level)
-    handler: Handler = args.handler
-    return handler(args, settings)
