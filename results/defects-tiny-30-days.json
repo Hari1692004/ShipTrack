@@ -1,0 +1,21 @@
+{
+  "synthetic": true,
+  "rows": 55417,
+  "planted": {
+    "future_time": 36,
+    "missing_shipment_id": 55,
+    "negative_weight": 47,
+    "unknown_carrier": 52
+  },
+  "caught": {
+    "future_time": 36,
+    "missing_shipment_id": 55,
+    "negative_weight": 47,
+    "unknown_carrier": 52
+  },
+  "caught_rate": 1.0,
+  "good_rows": 55227,
+  "good_rows_rejected": 0,
+  "same_day_duplicates_removed": 553,
+  "failures": []
+}
