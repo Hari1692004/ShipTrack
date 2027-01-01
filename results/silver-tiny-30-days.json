@@ -1,0 +1,22 @@
+{
+  "synthetic": true,
+  "days": 30,
+  "expected": {
+    "carrier_rates": 40,
+    "customer_changes": 1058,
+    "order_lines": 19699,
+    "orders": 8400,
+    "quarantine": 190,
+    "shipment_events": 54521
+  },
+  "actual": {
+    "carrier_rates": 40,
+    "customer_changes": 1058,
+    "order_lines": 19699,
+    "orders": 8400,
+    "quarantine": 190,
+    "shipment_events": 54521
+  },
+  "duplicates_planted": 706,
+  "mismatches": []
+}

@@ -40,4 +40,4 @@ Both print JSON, and exit with code 1 if a check fails. They need Spark, so run 
 
 ## Limits
 
-Only copies within one day's files are removed here. A copy that arrives on a later day is caught when the day is merged into the silver table.
+Only copies within one day's files are removed here. A copy that arrives on a later day is caught when the day is [merged into the silver table](loading.md).

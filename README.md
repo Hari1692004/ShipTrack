@@ -4,7 +4,7 @@ A daily batch pipeline on AWS that follows every order from purchase to delivery
 
 The hard part is that events arrive late, repeated and out of order, customers move, and carriers change prices. ShipTrack is designed to correct past answers without rebuilding everything.
 
-> **Status: early development.** The data generator and the cleaning step work. Loading to tables, AWS and dbt come next. **All data is synthetic.**
+> **Status: early development.** Generating, cleaning and loading data into silver tables works locally. AWS and dbt come next. **All data is synthetic.**
 
 ## Planned architecture
 
@@ -30,14 +30,14 @@ Create 30 small days of source files in `data/`:
 docker compose run --rm app shiptrack generate --start 2026-01-01 --days 30
 ```
 
-Then validate a day, and score the rejected rows against the known defects:
+Load them into Iceberg tables, and compare the tables with the known truth:
 
 ```
-docker compose run --rm app shiptrack check --date 2026-01-05
-docker compose run --rm app shiptrack score --start 2026-01-01 --days 30
+docker compose run --rm app shiptrack load --date 2026-01-01 --days 30
+docker compose run --rm app shiptrack verify
 ```
 
-Read more: [how the generator works](docs/generator.md), and [how files are cleaned](docs/cleaning.md).
+Read more: [how the generator works](docs/generator.md), [how files are cleaned](docs/cleaning.md), and [how tables are loaded](docs/loading.md).
 
 To work without Docker, use Python 3.11. Spark tests are skipped here because they need Java 17:
 
