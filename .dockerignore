@@ -1,0 +1,7 @@
+# Allow only what the image needs, so secrets and notes can never enter it.
+*
+!pyproject.toml
+!README.md
+!src/
+!tests/
+**/__pycache__/
