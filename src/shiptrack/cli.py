@@ -32,6 +32,15 @@ def build_parser() -> argparse.ArgumentParser:
     create.add_argument("--seed", type=int, default=42)
     create.add_argument("--workers", type=int, default=min(4, os.cpu_count() or 1))
     create.set_defaults(handler=run_generate)
+
+    check = commands.add_parser("check", help="validate one arrival date; loads nothing")
+    check.add_argument("--date", type=date.fromisoformat, required=True, metavar="YYYY-MM-DD")
+    check.set_defaults(handler=run_check)
+
+    score = commands.add_parser("score", help="compare rejected events with the truth files")
+    score.add_argument("--start", type=date.fromisoformat, required=True, metavar="YYYY-MM-DD")
+    score.add_argument("--days", type=int, default=1)
+    score.set_defaults(handler=run_score)
     return parser
 
 
@@ -55,6 +64,27 @@ def run_generate(args: argparse.Namespace, settings: Settings) -> int:
     )
     print(json.dumps({"rows": truth.rows, "defects": truth.defects}, indent=2))
     return 0
+
+
+def run_check(args: argparse.Namespace, settings: Settings) -> int:
+    # Spark is imported only where needed, so the other commands work without it.
+    from shiptrack.jobs.silver import clean_day
+    from shiptrack.storage.session import local_session
+
+    with local_session(settings.data_root) as spark:
+        reports = clean_day(spark, settings.data_root, args.date)
+    print(json.dumps([asdict(report) for report in reports], indent=2, default=str))
+    return 1 if any(report.failures for report in reports) else 0
+
+
+def run_score(args: argparse.Namespace, settings: Settings) -> int:
+    from shiptrack.benchmark.defects import score_defects
+    from shiptrack.storage.session import local_session
+
+    with local_session(settings.data_root) as spark:
+        score = score_defects(spark, settings.data_root, args.start, args.days)
+    print(json.dumps(score.summary(), indent=2))
+    return 1 if score.failures else 0
 
 
 def main(argv: Sequence[str] | None = None, env: Mapping[str, str] | None = None) -> int:
