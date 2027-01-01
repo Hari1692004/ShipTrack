@@ -4,7 +4,7 @@ A daily batch pipeline on AWS that follows every order from purchase to delivery
 
 The hard part is that events arrive late, repeated and out of order, customers move, and carriers change prices. ShipTrack is designed to correct past answers without rebuilding everything.
 
-> **Status: early development.** The project skeleton is in place; the pipeline is not built yet. All data will be synthetic.
+> **Status: early development.** The data generator works; the pipeline is not built yet. **All data is synthetic.**
 
 ## Planned architecture
 
@@ -23,6 +23,14 @@ docker compose build
 docker compose run --rm app shiptrack config
 docker compose run --rm app pytest
 ```
+
+Create 30 small days of source files in `data/`:
+
+```
+docker compose run --rm app shiptrack generate --start 2026-01-01 --days 30
+```
+
+[How the generator works](docs/generator.md).
 
 To work without Docker, use Python 3.11. Spark tests are skipped here because they need Java 17:
 
@@ -59,3 +67,7 @@ Docker Compose reads these from `.env`; copy `.env.example` to start.
 | `warehouse`, `dags`, `infra` | dbt, Airflow, Terraform |
 | `tests/unit`, `tests/integration` | Fast tests, and Spark tests |
 | `docs`, `results` | Design, and measured output |
+
+## Credits
+
+Late-delivery rates are based on the DataCo Smart Supply Chain dataset by Fabian Constante, Fernando Silva and António Pereira ([Mendeley Data](https://data.mendeley.com/datasets/8gx2fvg2k6/5), CC BY 4.0), as reported in a [published analysis](docs/generator.md#where-the-numbers-come-from).
