@@ -7,6 +7,7 @@ import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict
 from datetime import date
+from uuid import uuid4
 
 from shiptrack import __version__
 from shiptrack.config import ConfigError, Environment, Settings, load_settings
@@ -36,6 +37,15 @@ def build_parser() -> argparse.ArgumentParser:
     check = commands.add_parser("check", help="validate one arrival date; loads nothing")
     check.add_argument("--date", type=date.fromisoformat, required=True, metavar="YYYY-MM-DD")
     check.set_defaults(handler=run_check)
+
+    load = commands.add_parser("load", help="load arrival dates into the silver tables")
+    load.add_argument("--date", type=date.fromisoformat, required=True, metavar="YYYY-MM-DD")
+    load.add_argument("--days", type=int, default=1, help="load this many days, in date order")
+    load.add_argument("--run-id", default=None, help="name of this run; a retry may reuse it")
+    load.set_defaults(handler=run_load)
+
+    verify = commands.add_parser("verify", help="compare the silver tables with the truth files")
+    verify.set_defaults(handler=run_verify)
 
     score = commands.add_parser("score", help="compare rejected events with the truth files")
     score.add_argument("--start", type=date.fromisoformat, required=True, metavar="YYYY-MM-DD")
@@ -75,6 +85,29 @@ def run_check(args: argparse.Namespace, settings: Settings) -> int:
         reports = clean_day(spark, settings.data_root, args.date)
     print(json.dumps([asdict(report) for report in reports], indent=2, default=str))
     return 1 if any(report.failures for report in reports) else 0
+
+
+def run_load(args: argparse.Namespace, settings: Settings) -> int:
+    from shiptrack.jobs.load import load_days
+    from shiptrack.storage.session import local_session
+
+    run_id = args.run_id or uuid4().hex
+    with local_session(settings.data_root) as spark:
+        loads = load_days(
+            spark, settings.data_root, settings.silver_database, args.date, args.days, run_id
+        )
+    print(json.dumps([asdict(load) for load in loads], indent=2, default=str))
+    return 1 if any(load.failures for load in loads) else 0
+
+
+def run_verify(_args: argparse.Namespace, settings: Settings) -> int:
+    from shiptrack.benchmark.silver_truth import compare_silver
+    from shiptrack.storage.session import local_session
+
+    with local_session(settings.data_root) as spark:
+        result = compare_silver(spark, settings.data_root, settings.silver_database)
+    print(json.dumps(asdict(result), indent=2, default=str))
+    return 1 if result.mismatches or not result.days else 0
 
 
 def run_score(args: argparse.Namespace, settings: Settings) -> int:

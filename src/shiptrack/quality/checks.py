@@ -46,3 +46,15 @@ def find_failures(
             f"wrong type in {invalid / raw:.2%} of rows, above the {MAX_INVALID_RATE:.0%} limit"
         )
     return failures
+
+
+def find_load_failures(report: FeedReport, *, inserted: int, already_loaded: int) -> list[str]:
+    """Check that every raw row is accounted for after the table was written."""
+    accounted = inserted + already_loaded + report.duplicates + report.quarantined
+    if report.raw == accounted:
+        return []
+    return [
+        f"load accounting: {report.raw} raw rows, but {inserted} inserted + {already_loaded} "
+        f"already loaded + {report.duplicates} duplicates + {report.quarantined} quarantined "
+        f"= {accounted}"
+    ]

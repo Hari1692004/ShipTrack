@@ -53,6 +53,8 @@ class Contract:
     hashed_key: str | None = None
     # Among copies, the lowest value here is kept.
     keep_first_by: str | None = None
+    # How the silver table is split into partitions, as an Iceberg expression.
+    partition: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +82,7 @@ CONTRACTS = {
         ),
         unique_key=("order_id",),
         rules=(Rule("promise_not_after_order", "promised_at <= ordered_at"),),
+        partition="months(ordered_at)",
     ),
     Feed.ORDER_LINES: Contract(
         columns=(
@@ -95,6 +98,8 @@ CONTRACTS = {
             Rule("quantity_not_positive", "quantity <= 0"),
             Rule("price_negative", "unit_price < 0"),
         ),
+        # Lines carry no order date of their own.
+        partition="months(arrival_date)",
     ),
     Feed.SHIPMENT_EVENTS: Contract(
         columns=(
@@ -118,6 +123,7 @@ CONTRACTS = {
         ),
         hashed_key="event_key",
         keep_first_by="arrival_time",
+        partition="days(event_time)",
     ),
     Feed.CUSTOMER_CHANGES: Contract(
         columns=(

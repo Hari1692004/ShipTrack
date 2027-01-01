@@ -1,6 +1,9 @@
+from datetime import date
+
 import pytest
 
-from shiptrack.quality.checks import find_failures
+from shiptrack.feeds import Feed
+from shiptrack.quality.checks import FeedReport, find_failures, find_load_failures
 
 
 def counts(**changes: int) -> dict[str, int]:
@@ -33,3 +36,11 @@ def test_quarantine_must_stay_below_2_percent(quarantined: int, fails: bool) -> 
 def test_wrong_types_may_not_exceed_1_percent(invalid: int, fails: bool) -> None:
     result = find_failures(**counts(accepted=990 - invalid, quarantined=invalid, invalid=invalid))
     assert bool(result) == fails
+
+
+@pytest.mark.parametrize(("inserted", "fails"), [(600, False), (599, True)])
+def test_load_must_account_for_every_raw_row(inserted: int, fails: bool) -> None:
+    report = FeedReport(
+        Feed.ORDERS, date(2026, 1, 5), raw=1000, accepted=980, duplicates=15, quarantined=5
+    )
+    assert bool(find_load_failures(report, inserted=inserted, already_loaded=380)) == fails
