@@ -4,7 +4,7 @@ A daily batch pipeline on AWS that follows every order from purchase to delivery
 
 The hard part is that events arrive late, repeated and out of order, customers move, and carriers change prices. ShipTrack is designed to correct past answers without rebuilding everything.
 
-> **Status: early development.** The data generator works; the pipeline is not built yet. **All data is synthetic.**
+> **Status: early development.** The data generator and the cleaning step work. Loading to tables, AWS and dbt come next. **All data is synthetic.**
 
 ## Planned architecture
 
@@ -30,7 +30,14 @@ Create 30 small days of source files in `data/`:
 docker compose run --rm app shiptrack generate --start 2026-01-01 --days 30
 ```
 
-[How the generator works](docs/generator.md).
+Then validate a day, and score the rejected rows against the known defects:
+
+```
+docker compose run --rm app shiptrack check --date 2026-01-05
+docker compose run --rm app shiptrack score --start 2026-01-01 --days 30
+```
+
+Read more: [how the generator works](docs/generator.md), and [how files are cleaned](docs/cleaning.md).
 
 To work without Docker, use Python 3.11. Spark tests are skipped here because they need Java 17:
 
@@ -59,7 +66,7 @@ Docker Compose reads these from `.env`; copy `.env.example` to start.
 | Path | Contents |
 |---|---|
 | `src/shiptrack/generator` | Synthetic source files |
-| `src/shiptrack/transform` | Business rules as pure Spark functions |
+| `src/shiptrack/transform` | Feed contracts, and rules as pure Spark functions |
 | `src/shiptrack/storage` | All reads, writes and merges |
 | `src/shiptrack/quality` | Row accounting and thresholds |
 | `src/shiptrack/jobs` | Thin Glue entry points |
